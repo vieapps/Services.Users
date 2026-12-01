@@ -25,7 +25,7 @@ namespace net.vieapps.Services.Users
 		public override string ServiceName => "Users";
 
 		public ServiceComponent() : base()
-			=> this.Sessions = new(() => this.TrackStatistics(), () => this.SendStatistics(this.IsUpdater, false), (ex, correlationID) => this.WriteLogsAsync(correlationID, $"Error occured while tracking sessions => {ex.Message}", ex, "Sessions"));
+			=> this.Sessions = new(() => this.TrackStatistics(), () => this.SendStatistics(this.IsUpdater, false), (ex, correlationID) => Task.FromResult(this.WriteServiceLog(correlationID, $"Error occured while tracking sessions => {ex.Message}", ex, "Sessions")));
 
 		public override void Dispose()
 		{
@@ -86,7 +86,7 @@ namespace net.vieapps.Services.Users
 				(
 					"messages.services.users",
 					message => this.NodeID.IsEquals(message.ExcludedNodeID) ? Task.CompletedTask : this.ProcessInterCommunicateMessageAsync(message, this.CancellationToken),
-					exception => this.WriteLogsAsync(UtilityService.NewUUID, this.Logger, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
+					exception => this.WriteServiceLog(UtilityService.NewUUID, this.Logger, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
 				);
 			}
 		}
@@ -155,7 +155,7 @@ namespace net.vieapps.Services.Users
 		{
 			var stopwatch = Stopwatch.StartNew();
 			base.Statistics.RpcEntered();
-			await this.WriteLogsAsync(requestInfo, $"Begin request ({requestInfo.Verb} {requestInfo.GetURI()})").ConfigureAwait(false);
+			this.WriteServiceLog(requestInfo, $"Begin request ({requestInfo.Verb} {requestInfo.GetURI()})");
 
 			using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.CancellationToken);
 			try
@@ -242,9 +242,9 @@ namespace net.vieapps.Services.Users
 				}
 
 				stopwatch.Stop();
-				await this.WriteLogsAsync(requestInfo, $"Success response - Execution times: {stopwatch.GetElapsedTimes()}").ConfigureAwait(false);
+				this.WriteServiceLog(requestInfo, $"Success response - Execution times: {stopwatch.GetElapsedTimes()}");
 				if (this.IsDebugResultsEnabled)
-					await this.WriteLogsAsync(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.ToString(this.JsonFormat)}").ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.ToString(this.JsonFormat)}");
 
 				return json;
 			}
@@ -305,7 +305,7 @@ namespace net.vieapps.Services.Users
 			catch (Exception ex)
 			{
 				if (this.IsDebugLogEnabled)
-					await this.WriteLogsAsync(correlationID, $"Error occurred while calling the related service [{serviceName}] => {ex.Message}", ex).ConfigureAwait(false);
+					this.WriteServiceLog(correlationID, $"Error occurred while calling the related service [{serviceName}] => {ex.Message}", ex);
 				return new JObject();
 			}
 		}
@@ -380,7 +380,7 @@ namespace net.vieapps.Services.Users
 				}
 				catch (Exception ex)
 				{
-					await this.WriteLogsAsync(requestInfo, $"Error occurred while fetching instructions => {ex.Message}", ex).ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"Error occurred while fetching instructions => {ex.Message}", ex);
 				}
 
 			return
@@ -1403,7 +1403,7 @@ namespace net.vieapps.Services.Users
 				}
 				catch (Exception ex)
 				{
-					await this.WriteLogsAsync(requestInfo, $"Error while processing roles of an user account [{account.ID}] => {ex.Message}", ex, LogLevel.Error).ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"Error while processing roles of an user account [{account.ID}] => {ex.Message}", ex, LogLevel.Error);
 				}
 
 			// privileges of a service
@@ -1432,7 +1432,7 @@ namespace net.vieapps.Services.Users
 				}
 				catch (Exception ex)
 				{
-					await this.WriteLogsAsync(requestInfo, $"Error while processing privileges of an user account [{account.ID}] => {ex.Message}", ex, LogLevel.Error).ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"Error while processing privileges of an user account [{account.ID}] => {ex.Message}", ex, LogLevel.Error);
 				}
 
 			// update sessions
@@ -1451,7 +1451,7 @@ namespace net.vieapps.Services.Users
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(requestInfo, $"Error while preparing info of an user account [{session.ID} @ {user.ID}] => {ex.Message}", ex, LogLevel.Error);
+					this.WriteServiceLog(requestInfo, $"Error while preparing info of an user account [{session.ID} @ {user.ID}] => {ex.Message}", ex, LogLevel.Error);
 				}
 			});
 
@@ -1474,7 +1474,7 @@ namespace net.vieapps.Services.Users
 				}
 			}).ToList(), cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugLogEnabled)
-				await this.WriteLogsAsync(requestInfo, $"Successfully send {account.Sessions.Count} message(s) to API Gateway to update new access token of an user account [{account.ID}]").ConfigureAwait(false);
+				this.WriteServiceLog(requestInfo, $"Successfully send {account.Sessions.Count} message(s) to API Gateway to update new access token of an user account [{account.ID}]");
 
 			// response
 			return response;
@@ -1977,7 +1977,7 @@ namespace net.vieapps.Services.Users
 				{
 					var stopwatch = Stopwatch.StartNew();
 					if (this.IsDebugLogEnabled)
-						await this.WriteLogsAsync(processID, $"Start to export data to Excel - Filter: {filter?.ToJson().ToString(Formatting.None) ?? "N/A"} - Sort: {sort?.ToJson().ToString(Formatting.None) ?? "N/A"}", null, this.ServiceName, "Excel").ConfigureAwait(false);
+						this.WriteServiceLog(processID, $"Start to export data to Excel - Filter: {filter?.ToJson().ToString(Formatting.None) ?? "N/A"} - Sort: {sort?.ToJson().ToString(Formatting.None) ?? "N/A"}", null, this.ServiceName, "Excel");
 
 					long totalRecords = 0;
 					if (totalPages < 1)
@@ -2018,7 +2018,7 @@ namespace net.vieapps.Services.Users
 						catch (Exception ex)
 						{
 							exceptions.Add(new RepositoryOperationException($"Error occurred while preparing objects to export to Excel => {ex.GetTypeName(true)}: {ex.Message}", ex));
-							await this.WriteLogsAsync(processID, $"Error occurred while preparing objects to export to Excel => {ex.GetTypeName(true)}: {ex.Message}", ex, this.ServiceName, "Excel").ConfigureAwait(false);
+							this.WriteServiceLog(processID, $"Error occurred while preparing objects to export to Excel => {ex.GetTypeName(true)}: {ex.Message}", ex, this.ServiceName, "Excel");
 						}
 						pageNumber++;
 					}
@@ -2055,7 +2055,7 @@ namespace net.vieapps.Services.Users
 
 					stopwatch.Stop();
 					if (this.IsDebugLogEnabled)
-						await this.WriteLogsAsync(processID, $"Export objects to Excel was completed - Total: {totalRecords:###,###,##0} - Execution times: {stopwatch.GetElapsedTimes()}", null, this.ServiceName, "Excel").ConfigureAwait(false);
+						this.WriteServiceLog(processID, $"Export objects to Excel was completed - Total: {totalRecords:###,###,##0} - Execution times: {stopwatch.GetElapsedTimes()}", null, this.ServiceName, "Excel");
 				}
 				catch (Exception ex)
 				{
@@ -2090,7 +2090,7 @@ namespace net.vieapps.Services.Users
 							}
 						}
 					}.Send();
-					await this.WriteLogsAsync(processID, $"Error occurred while exporting objects to Excel => {message}", ex, this.ServiceName, "Excel").ConfigureAwait(false);
+					this.WriteServiceLog(processID, $"Error occurred while exporting objects to Excel => {message}", ex, this.ServiceName, "Excel");
 				}
 			}, this.CancellationToken).ConfigureAwait(false);
 
@@ -2418,7 +2418,7 @@ namespace net.vieapps.Services.Users
 
 			// response
 			if (this.IsDebugResultsEnabled)
-				await this.WriteLogsAsync(requestInfo, $"Active new password sucessful [ID: {account.ID}]").ConfigureAwait(false);
+				this.WriteServiceLog(requestInfo, $"Active new password sucessful [ID: {account.ID}]");
 			return account.GetAccountJson();
 		}
 		#endregion
@@ -2680,7 +2680,7 @@ namespace net.vieapps.Services.Users
 		public override async Task<JToken> SyncAsync(RequestInfo requestInfo, CancellationToken cancellationToken = default)
 		{
 			var stopwatch = Stopwatch.StartNew();
-			await this.WriteLogsAsync(requestInfo, $"Start sync ({requestInfo.Verb} {requestInfo.GetURI()})").ConfigureAwait(false);
+			this.WriteServiceLog(requestInfo, $"Start sync ({requestInfo.Verb} {requestInfo.GetURI()})");
 			using (var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.CancellationToken))
 				try
 				{
@@ -2703,9 +2703,9 @@ namespace net.vieapps.Services.Users
 					}
 
 					stopwatch.Stop();
-					await this.WriteLogsAsync(requestInfo, $"Sync success - Execution times: {stopwatch.GetElapsedTimes()}").ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"Sync success - Execution times: {stopwatch.GetElapsedTimes()}");
 					if (this.IsDebugResultsEnabled)
-						await this.WriteLogsAsync(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.ToString(this.JsonFormat)}").ConfigureAwait(false);
+						this.WriteServiceLog(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.ToString(this.JsonFormat)}");
 					return json;
 				}
 				catch (Exception ex)
@@ -3477,7 +3477,7 @@ namespace net.vieapps.Services.Users
 				this.DumpStatisticsAsync(true, data.Get<string>("X-Suffix")).Execute(ex => this.Logger.LogInformation($"Error occurred while dumping JSONs => {ex.Message}", ex));
 
 			if (this.IsDebugResultsEnabled)
-				await this.WriteLogsAsync(data.Get<string>("CorrelationID") ?? data.Get<string>("X-Correlation-ID"), $"Got an inter-communicate message => {message.ToJson().AsString(this.JsonFormat)})", null, this.ServiceName, "Communicates", LogLevel.Warning).ConfigureAwait(false);
+				this.WriteServiceLog(data.Get<string>("CorrelationID") ?? data.Get<string>("X-Correlation-ID"), $"Got an inter-communicate message => {message.ToJson().AsString(this.JsonFormat)})", null, this.ServiceName, "Communicates", LogLevel.Warning);
 		}
 		#endregion
 

@@ -1,7 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0</TargetFrameworks>
+		<TargetFrameworks>net11.0</TargetFrameworks>
+		<Features>$(Features);runtime-async=on</Features>
 		<WarningLevel>3</WarningLevel>
 		<NoWarn>1573,1591,IDE0044,IDE0054,IDE0063,IDE0066,IDE0074,IDE0090,CA1068,CA1507,CA1822</NoWarn>
 		<RootNamespace>net.vieapps.Services.Users</RootNamespace>
@@ -11,9 +12,9 @@
 		<Company>VIEApps.net</Company>
 		<Product>VIEApps NGX</Product>
 		<Copyright>© $([System.DateTime]::Now.Year) VIEApps.net</Copyright>
-		<AssemblyVersion>10.10$(ReleaseVersion)</AssemblyVersion>
-		<FileVersion>10.10$(ReleaseVersion)</FileVersion>
-		<InformationalVersion>10.10.$([System.DateTime]::Now.Year).$([System.DateTime]::Now.Month).$([System.DateTime]::Now.Day)#$(ReleaseRevision)</InformationalVersion>
+		<AssemblyVersion>10.11$(ReleaseVersion)</AssemblyVersion>
+		<FileVersion>10.11$(ReleaseVersion)</FileVersion>
+		<InformationalVersion>10.11.$([System.DateTime]::Now.Year).$([System.DateTime]::Now.Month).$([System.DateTime]::Now.Day)#$(ReleaseRevision)</InformationalVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -21,8 +22,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="VIEApps.Components.Utility.Excel" Version="10.10.2609.2" />
-		<PackageReference Include="VIEApps.Services.Base" Version="10.10.2609.2" />
+		<PackageReference Include="VIEApps.Components.Utility.Excel" Version="10.11.2612.1" />
+		<PackageReference Include="VIEApps.Services.Base" Version="10.11.2612.1" />
 	</ItemGroup>
 
 </Project>

@@ -26,7 +26,7 @@ namespace net.vieapps.Services.Users.WindowsAD
 		{
 			var stopwatch = Stopwatch.StartNew();
 			this.Statistics.RpcEntered();
-			await this.WriteLogsAsync(requestInfo, $"Begin request ({requestInfo.Verb} {requestInfo.GetURI()})").ConfigureAwait(false);
+			this.WriteServiceLog(requestInfo, $"Begin request ({requestInfo.Verb} {requestInfo.GetURI()})");
 			try
 			{
 				JToken json = null;
@@ -45,9 +45,9 @@ namespace net.vieapps.Services.Users.WindowsAD
 				}
 
 				stopwatch.Stop();
-				await this.WriteLogsAsync(requestInfo, $"Success response - Execution times: {stopwatch.GetElapsedTimes()}").ConfigureAwait(false);
+				this.WriteServiceLog(requestInfo, $"Success response - Execution times: {stopwatch.GetElapsedTimes()}");
 				if (this.IsDebugResultsEnabled || requestInfo.ContainsKey("x-logs"))
-					await this.WriteLogsAsync(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.ToString(this.JsonFormat)}").ConfigureAwait(false);
+					this.WriteServiceLog(requestInfo, $"- Request: {requestInfo.ToString(this.JsonFormat)}" + "\r\n" + $"- Response: {json?.AsString(this.JsonFormat)}");
 
 				return json;
 			}
@@ -79,12 +79,12 @@ namespace net.vieapps.Services.Users.WindowsAD
 				using var context = new PrincipalContext(domain.IsContains(".") ? ContextType.Domain : ContextType.Machine, domain);
 				if (!context.ValidateCredentials(username, password, ContextOptions.Negotiate))
 					throw new WrongAccountException();
-				this.WriteLogs(requestInfo, $"Perform sign-in with Windows AD successful [{username}@{domain}]");
+				this.WriteServiceLog(requestInfo, $"Perform sign-in with Windows AD successful [{username}@{domain}]");
 				return [];
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(requestInfo, $"Cannot perform sign-in with Windows AD [{username}@{domain}] => {ex.Message}", ex, Microsoft.Extensions.Logging.LogLevel.Error);
+				this.WriteServiceLog(requestInfo, $"Cannot perform sign-in with Windows AD [{username}@{domain}] => {ex.Message}", ex, Microsoft.Extensions.Logging.LogLevel.Error);
 				throw;
 			}
 		}
