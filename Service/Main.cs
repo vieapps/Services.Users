@@ -207,10 +207,17 @@ namespace net.vieapps.Services.Users
 						if (!requestInfo.Verb.IsEquals("GET"))
 							throw new MethodNotAllowedException(requestInfo.Verb);
 						var captcha = CaptchaService.GenerateCode(requestInfo.Extra != null && requestInfo.Extra.TryGetValue("Salt", out var salt) ? salt : null, this.CaptchaKey);
+						if (requestInfo.Extra == null || !requestInfo.Extra.TryGetValue("Mode", out var mode) || string.IsNullOrWhiteSpace(mode))
+							mode = "small";
+						var random = UtilityService.NewUUID.Substring(UtilityService.GetRandomNumber(3, 23));
+						var captchaKey = string.IsNullOrWhiteSpace(this.CaptchaKey)
+							? ""
+							: $"{this.CaptchaKey}:{UtilityService.NewUUID}".Encrypt(this.CaptchaExtraKey).ToBase64Url(true) + "/";
+						var register = (requestInfo.GetParameter("register") ?? UtilityService.NewUUID.Encrypt(this.EncryptionKey, true)).Substring(UtilityService.GetRandomNumber(13, 43), 13).Reverse();
 						json = new JObject
 						{
 							["Code"] = captcha,
-							["Uri"] = $"{Utility.CaptchaHttpURI}{captcha.Url64Encode()}/{$"{(requestInfo.Extra != null && requestInfo.Extra.TryGetValue("Mode", out var mode) && !string.IsNullOrWhiteSpace(mode) ? mode : "small")}-{UtilityService.NewUUID.Substring(UtilityService.GetRandomNumber(3, 23))}".Url64Encode()}/{(string.IsNullOrWhiteSpace(this.CaptchaKey) ? "" : $"{this.CaptchaKey}:{UtilityService.NewUUID}".Encrypt(this.CaptchaExtraKey).ToBase64Url(true) + "/")}{(requestInfo.GetParameter("register") ?? UtilityService.NewUUID.Encrypt(this.EncryptionKey, true)).Substring(UtilityService.GetRandomNumber(13, 43), 13).Reverse()}.webp"
+							["Uri"] = $"{Utility.CaptchaHttpURI}{captcha.Url64Encode()}/{$"{mode}-{random}".Url64Encode()}/{captchaKey}{register}.webp"
 						};
 						break;
 
