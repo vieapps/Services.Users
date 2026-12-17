@@ -23,7 +23,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="System.DirectoryServices.AccountManagement" Version="11.0.*" />
-		<PackageReference Include="VIEApps.Services.Base" Version="10.11.2612.1" />
+		<PackageReference Include="VIEApps.Services.Base" Version="10.11.2612.3" />
 	</ItemGroup>
 
 </Project>
